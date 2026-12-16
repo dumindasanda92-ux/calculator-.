@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#145b3d">
+<meta name="description" content="දැව කඳන් සහ ඉරූ දැව පරිමාව ගණනය කිරීමේ Offline ගණකය">
+<title>දැව පරිමාව ගණකය</title>
+<style>
+:root{--green:#145b3d;--green2:#1d7650;--ink:#17251e;--muted:#607067;--line:#d9e4dd;--bg:#f3f7f4;--white:#fff;--red:#a52d2d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Sinhala",sans-serif}
+header{background:var(--green);color:#fff;padding:17px 14px 15px;text-align:center}
+header h1{font-size:1.24rem;margin:0 0 4px}header p{font-size:.82rem;margin:0;opacity:.9}
+main{max-width:850px;margin:13px auto;padding:0 11px 34px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:1.08rem;margin:0 0 12px;color:var(--green)}
+h3{font-size:.96rem;margin:0 0 9px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1}
+label{font-size:.86rem;font-weight:650;display:block;margin-bottom:5px}
+input,select{width:100%;min-width:0;padding:10px 9px;border:1px solid #bdcec3;border-radius:8px;background:#fff;font-size:1rem;color:var(--ink)}
+input:focus,select:focus{outline:2px solid #8fc3a4;outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.measure{display:flex;gap:5px}.measure select{width:74px;flex-shrink:0}
+.formula{background:#f1f7f2;border:1px solid #dcebe0;border-radius:10px;padding:12px 8px;margin:8px 0 13px;text-align:center}
+.formula .math{font-family:Georgia,serif;font-size:1.08rem;line-height:1.8}
+.frac{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:middle}
+.frac .top{border-bottom:1px solid #222;padding:0 3px 4px}.frac .bottom{padding-top:2px}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{cursor:pointer}
+.btn{border:0;border-radius:9px;padding:10px 13px;font-weight:700;font-size:.9rem}
+.primary{background:var(--green);color:#fff}.secondary{background:#e8f0ea;color:#214331}.danger{background:#faeaea;color:var(--red)}
+.small{padding:7px 10px;font-size:.82rem}
+.result{background:#edf7f0;border:1px solid #c5dfce;border-radius:10px;padding:11px;margin-top:12px}
+.result strong{font-size:1.35rem;color:var(--green)}
+.item{border:1px solid var(--line);border-radius:11px;padding:11px;margin:10px 0;background:#fff}
+.itemhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.itemhead b{font-size:.92rem}
+.summary{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:.9rem}
+.summary:last-child{border-bottom:0}
+.total{background:var(--green);color:#fff;border-radius:12px;padding:14px;margin-top:12px}
+.total strong{display:block;font-size:1.5rem;margin-top:4px}
+.muted,.hint{color:var(--muted);font-size:.8rem;line-height:1.55}
+.hidden{display:none!important}
+.history-entry{border:1px solid var(--line);border-radius:10px;padding:11px;margin:8px 0}
+.history-entry .meta{font-size:.8rem;color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:18px 8px}
+footer{text-align:center;color:var(--muted);font-size:.76rem;padding:6px}
+@media(max-width:460px){.grid{grid-template-columns:1fr}.panel{padding:12px}.nav button{font-size:.78rem}.measure select{width:69px}}
+@media print{
+ body{background:#fff;color:#000}header,.nav,.tabs,.no-print,footer{display:none!important}
+ main{max-width:none;margin:0;padding:0}.panel{border:0;padding:0;break-inside:avoid}
+ #entryView,#historyView{display:none!important}#reportView{display:block!important}
+ .item{break-inside:avoid}.total{background:#eee!important;color:#000!important;border:1px solid #777}
+}
+
+.calc-switch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.calc-switch button{border:1px solid var(--line);background:#e8f0ea;color:#214331;border-radius:10px;padding:12px 8px;font-weight:750;font-size:.92rem}
+.calc-switch button.active{background:var(--green);color:#fff;border-color:var(--green)}
+.calc-panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:13px}
+.calc-panel h2{font-size:1.12rem;margin:0 0 12px;color:var(--green)}
+.formula{font-family:Georgia,"Noto Serif Sinhala",serif;font-size:1.12rem;font-weight:600;color:#17251e}
+.frac{display:inline-flex;flex-direction:column;align-items:stretch;vertical-align:middle;text-align:center;line-height:1.5}
+.frac .top{border-bottom:1.5px solid #17251e;padding:0 5px 4px}
+.frac .bottom{padding-top:2px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.measure{display:flex;gap:6px}
+.measure input{flex:1;min-width:0}
+.measure select{width:76px;flex:0 0 76px}
+.action-row{display:flex;gap:9px;margin-top:14px}
+.action-row button{flex:1}
+.result{display:none;background:#edf7f0;border:1px solid #c5dfce;border-radius:10px;padding:13px;margin-top:13px;line-height:1.6}
+.result.show{display:block}
+.result strong{display:block;font-size:1.4rem;color:var(--green);margin-top:3px}
+.result .working{font-size:.84rem;color:#52645a;margin-top:6px;overflow-wrap:anywhere}
+.error{background:#fff0f0;border-color:#e9c5c5;color:#8f2525}
+.helper{font-size:.8rem;color:var(--muted);line-height:1.55;margin:10px 0 0}
+@media(max-width:460px){.fields{grid-template-columns:1fr}.measure select{width:76px;flex-basis:76px}.calc-panel{padding:13px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>දැව පරිමාව ගණකය</h1>
+  <p>දැව කඳන් සහ ඉරූ දැව සඳහා</p>
+</header>
+<main>
+  <div class="calc-switch" role="tablist" aria-label="ගණකය තෝරන්න">
+    <button id="logTab" class="active" type="button" role="tab" aria-selected="true" onclick="showCalculator('log')">A. දැව කඳන් ගණකය</button>
+    <button id="sawnTab" type="button" role="tab" aria-selected="false" onclick="showCalculator('sawn')">B. ඉරූ දැව ගණකය</button>
+  </div>
+
+  <section id="logCalculator" class="calc-panel">
+    <h2>A. දැව කඳන් ගණකය</h2>
+    <div class="formula" aria-label="දිග ගුණ මැදවට ගුණ මැදවට ගුණ 7000 බෙදීම 88">
+      <span class="frac">
+        <span class="top">දිග × මැදවට × මැදවට × 7000</span>
+        <span class="bottom">88</span>
+      </span>
+    </div>
+    <div class="fields">
+      <div>
+        <label for="logLength">දිග</label>
+        <div class="measure">
+          <input id="logLength" type="number" min="0" step="any" inputmode="decimal" placeholder="දිග">
+          <select id="logLengthUnit" aria-label="දිග ඒකකය"><option value="m">m</option><option value="cm" selected>cm</option><option value="mm">mm</option></select>
+        </div>
+      </div>
+      <div>
+        <label for="logGirth1">මැදවට – පළමු මිනුම</label>
+        <div class="measure">
+          <input id="logGirth1" type="number" min="0" step="any" inputmode="decimal" placeholder="මැදවට">
+          <select id="logGirth1Unit" aria-label="පළමු මැදවට ඒකකය"><option value="m">m</option><option value="cm" selected>cm</option><option value="mm">mm</option></select>
+        </div>
+      </div>
+      <div>
+        <label for="logGirth2">මැදවට – දෙවන මිනුම</label>
+        <div class="measure">
+          <input id="logGirth2" type="number" min="0" step="any" inputmode="decimal" placeholder="මැදවට">
+          <select id="logGirth2Unit" aria-label="දෙවන මැදවට ඒකකය"><option value="m">m</option><option value="cm" selected>cm</option><option value="mm">mm</option></select>
+        </div>
+      </div>
+    </div>
+    <p class="helper">සූත්‍රයේ දිග සහ මැදවට මිනුම් සඳහා ඒකක තෝරන්න. ගණනය කිරීමට පෙර සියලු මිනුම් cm බවට පරිවර්තනය කරයි.</p>
+    <div class="action-row">
+      <button class="btn primary" type="button" onclick="calculateLog()">ගණනය කරන්න</button>
+      <button class="btn secondary" type="button" onclick="clearLog()">මකන්න</button>
+    </div>
+    <div id="logResult" class="result" aria-live="polite"></div>
+  </section>
+
+  <section id="sawnCalculator" class="calc-panel hidden">
+    <h2>B. ඉරූ දැව ගණකය</h2>
+    <div class="formula" aria-label="දිග ගුණ පළල ගුණ ඝනකම බෙදීම 1000 ගුණ කෑලි ගණන">
+      <span class="frac">
+        <span class="top">දිග × පළල × ඝනකම</span>
+        <span class="bottom">1000</span>
+      </span>
+      × කෑලි ගණන
+    </div>
+    <div class="fields">
+      <div>
+        <label for="sawnLength">දිග</label>
+        <div class="measure">
+          <input id="sawnLength" type="number" min="0" step="any" inputmode="decimal" placeholder="දිග">
+          <select id="sawnLengthUnit" aria-label="දිග ඒකකය"><option value="m">m</option><option value="cm" selected>cm</option><option value="mm">mm</option></select>
+        </div>
+      </div>
+      <div>
+        <label for="sawnWidth">පළල</label>
+        <div class="measure">
+          <input id="sawnWidth" type="number" min="0" step="any" inputmode="decimal" placeholder="පළල">
+          <select id="sawnWidthUnit" aria-label="පළල ඒකකය"><option value="m">m</option><option value="cm" selected>cm</option><option value="mm">mm</option></select>
+        </div>
+      </div>
+      <div>
+        <label for="sawnThickness">ඝනකම</label>
+        <div class="measure">
+          <input id="sawnThickness" type="number" min="0" step="any" inputmode="decimal" placeholder="ඝනකම">
+          <select id="sawnThicknessUnit" aria-label="ඝනකම ඒකකය"><option value="m">m</option><option value="cm" selected>cm</option><option value="mm" selected>mm</option></select>
+        </div>
+      </div>
+      <div>
+        <label for="sawnCount">කෑලි ගණන</label>
+        <input id="sawnCount" type="number" min="1" step="1" inputmode="numeric" value="1" placeholder="කෑලි ගණන">
+      </div>
+    </div>
+    <p class="helper">දිග, පළල සහ ඝනකම m / cm / mm ලෙස ඇතුළත් කළ හැකියි. ගණනය කිරීමට පෙර ඒවා cm බවට පරිවර්තනය කරයි.</p>
+    <div class="action-row">
+      <button class="btn primary" type="button" onclick="calculateSawn()">ගණනය කරන්න</button>
+      <button class="btn secondary" type="button" onclick="clearSawn()">මකන්න</button>
+    </div>
+    <div id="sawnResult" class="result" aria-live="polite"></div>
+  </section>
+  <footer>ප්‍රතිඵල ඝන ඩෙසිමීටර් (dm³) වලින් පෙන්වයි.</footer>
+</main>
+
+<script>
+'use strict';
+
+const TO_CM = { m: 100, cm: 1, mm: 0.1 };
+
+function getCm(inputId, unitId) {
+  const raw = document.getElementById(inputId).value.trim();
+  if (raw === '') return NaN;
+  const number = Number(raw);
+  const unit = document.getElementById(unitId).value;
+  if (!Number.isFinite(number) || !Object.prototype.hasOwnProperty.call(TO_CM, unit)) return NaN;
+  return number * TO_CM[unit];
+}
+
+function formatNumber(value) {
+  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(value);
+}
+
+function showResult(id, message, isError = false) {
+  const el = document.getElementById(id);
+  el.classList.add('show');
+  el.classList.toggle('error', isError);
+  el.innerHTML = message;
+}
+
+function showCalculator(which) {
+  const isLog = which === 'log';
+  document.getElementById('logCalculator').classList.toggle('hidden', !isLog);
+  document.getElementById('sawnCalculator').classList.toggle('hidden', isLog);
+  document.getElementById('logTab').classList.toggle('active', isLog);
+  document.getElementById('sawnTab').classList.toggle('active', !isLog);
+  document.getElementById('logTab').setAttribute('aria-selected', String(isLog));
+  document.getElementById('sawnTab').setAttribute('aria-selected', String(!isLog));
+}
+
+function calculateLog() {
+  const L = getCm('logLength', 'logLengthUnit');
+  const G1 = getCm('logGirth1', 'logGirth1Unit');
+  const G2 = getCm('logGirth2', 'logGirth2Unit');
+
+  if (![L, G1, G2].every(v => Number.isFinite(v) && v > 0)) {
+    showResult('logResult', 'දිග සහ මැදවට මිනුම් දෙකම 0 ට වැඩි නිවැරදි අගයන් ලෙස ඇතුළත් කරන්න.', true);
+    return;
+  }
+
+  // User-specified formula: (length × mid-girth × mid-girth × 7000) / 88
+  const volume = (L * G1 * G2 * 7000) / 88;
+  if (!Number.isFinite(volume)) {
+    showResult('logResult', 'මෙම අගයන්ගෙන් ගණනය කළ නොහැක. මිනුම් පරීක්ෂා කරන්න.', true);
+    return;
+  }
+
+  showResult('logResult',
+    'ගණනය කළ පරිමාව<strong>' + formatNumber(volume) + ' dm³</strong>' +
+    '<div class="working">(' + formatNumber(L) + ' × ' + formatNumber(G1) + ' × ' + formatNumber(G2) + ' × 7000) ÷ 88</div>');
+}
+
+function calculateSawn() {
+  const L = getCm('sawnLength', 'sawnLengthUnit');
+  const W = getCm('sawnWidth', 'sawnWidthUnit');
+  const T = getCm('sawnThickness', 'sawnThicknessUnit');
+  const countRaw = document.getElementById('sawnCount').value.trim();
+  const count = Number(countRaw);
+
+  if (![L, W, T].every(v => Number.isFinite(v) && v > 0) ||
+      countRaw === '' || !Number.isSafeInteger(count) || count <= 0) {
+    showResult('sawnResult', 'දිග, පළල සහ ඝනකම සඳහා 0 ට වැඩි අගයන් ද, කෑලි ගණන සඳහා ධන පූර්ණ සංඛ්‍යාවක් ද ඇතුළත් කරන්න.', true);
+    return;
+  }
+
+  // User-specified formula: ((length × width × thickness) / 1000) × pieces
+  const eachPiece = (L * W * T) / 1000;
+  const total = eachPiece * count;
+  if (!Number.isFinite(eachPiece) || !Number.isFinite(total)) {
+    showResult('sawnResult', 'මෙම අගයන්ගෙන් ගණනය කළ නොහැක. මිනුම් පරීක්ෂා කරන්න.', true);
+    return;
+  }
+
+  showResult('sawnResult',
+    'මුළු පරිමාව<strong>' + formatNumber(total) + ' dm³</strong>' +
+    '<div class="working">(' + formatNumber(L) + ' × ' + formatNumber(W) + ' × ' + formatNumber(T) + ') ÷ 1000 × ' + count +
+    '<br>එක් කෑල්ලක පරිමාව: ' + formatNumber(eachPiece) + ' dm³</div>');
+}
+
+function clearLog() {
+  ['logLength', 'logGirth1', 'logGirth2'].forEach(id => document.getElementById(id).value = '');
+  hideResult('logResult');
+}
+
+function clearSawn() {
+  ['sawnLength', 'sawnWidth', 'sawnThickness'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('sawnCount').value = '1';
+  hideResult('sawnResult');
+}
+
+function hideResult(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('show', 'error');
+  el.textContent = '';
+}
+</script>
+</body>
+</html>
